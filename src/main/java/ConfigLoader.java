@@ -77,7 +77,7 @@ class ConfigLoader {
             OptionsManager.createConfigurationTableLocal(getLocalDBUrl()); 
 
             // Use capitalized keys to match your JComboBox headers and JSON extraction logic
-            OptionsManager.saveCategoryItems("Subject", new ArrayList<>(List.of("1.1 BXLX101","1.2 BXLX102","1.3 BXXX3L3","1.5 BXXX5L5", "OTHERS")), new ArrayList<>());
+            OptionsManager.saveCategoryItems("Subject", new ArrayList<>(List.of("1.1 BXLX101 {cs,is}","1.2 BXLX102 {ai,cd}","1.3 BXXX3L3 {ec}","1.5 BXXX5L5 {cv, me}", "OTHERS")), new ArrayList<>());
             OptionsManager.saveCategoryItems("Department", new ArrayList<>(List.of("CSE (cs)","ISE (is)","AIML (ai)","DS (cd)","ECE (ec)","MECH (me)","CIVIL (cv)")), new ArrayList<>());
             OptionsManager.saveCategoryItems("Batch", new ArrayList<>(List.of("I", "II")), new ArrayList<>());
             OptionsManager.saveCategoryItems("Sem", new ArrayList<>(List.of("1","2","3","4","5","6","7","8")), new ArrayList<>());

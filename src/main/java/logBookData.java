@@ -451,7 +451,7 @@ class DataPlace {
 				gbcs.weightx = 1.0;
 
 				boolean isVerified = Boolean.parseBoolean(ConfigLoader.config.getProperty("CLOUD_DB_VERIFIED", "false"));
-				JLabel verifiedorNot = (isVerified) ? new JLabel("Verfied"): new JLabel("Verification Failed\nRe-configure application with right credentials");
+				JLabel verifiedorNot = (isVerified) ? new JLabel("Verfied"): new JLabel("<html>Verification Failed<br>Re-configure application with right credentials</html>");
 				verifiedorNot.setFont(new Font("Arial", Font.BOLD, 14));
 				if (isVerified) verifiedorNot.setForeground(new Color(52, 199, 89)); // Green
 				else verifiedorNot.setForeground(Color.RED);
@@ -512,7 +512,7 @@ class DataPlace {
 							ConfigLoader.saveCloudDbConfig(cloudUrl, cloudKey, cloudAdminKeyValue, verification );
 
 							if(!verification) {
-								verifiedorNot.setText("Verification Failed. Re-configure application with right credentials");
+								verifiedorNot.setText("<html>Verification Failed<br>Re-configure application with right credentials</html>");
 								verifiedorNot.setForeground(Color.RED); 
 							} else {
 								// 

@@ -45,16 +45,31 @@ class HelperFunctions {
 					List<String> list = new ArrayList<>();
 					list.add(k);
 					return list;
-				});
-				
-				map.get(category).add(value);
+				}).add(value);
 			}
 		} catch (SQLException e) {
 			System.err.println("Error loading configMap from local DB");
 			e.printStackTrace();
 		}
+        map.put("Subject", getCleanSubjects(map));
 		return map;
 	}
+
+    public static List<String> getCleanSubjects(Map<String, List<String>> map) {
+        List<String> unSubjects = map.getOrDefault("Subject", new ArrayList<>());
+        List<String> cleanSubs = new ArrayList<>();
+
+        for (String sub: unSubjects) {
+            String cleanSub = sub;
+            if (sub.contains("{") && sub.endsWith("}")) {  // { } reserved for depts in subjects
+                int i = sub.indexOf("{");
+                cleanSub = sub.substring(0, i).trim();
+            }
+            cleanSubs.add(cleanSub);
+        }
+        
+        return cleanSubs;
+    } 
 
     public static void performSyncWithProgress(Window parent, Runnable syncTask, Runnable onComplete) {
         JDialog syncDialog = new JDialog(parent, "Data Sync", Dialog.ModalityType.APPLICATION_MODAL);
