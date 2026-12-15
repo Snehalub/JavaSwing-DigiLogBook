@@ -7,6 +7,7 @@ import java.sql.Statement;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 
 import com.google.gson.Gson;
 
@@ -90,7 +91,7 @@ public class OptionsManager {
         return items;
     }    
 
-    public static void saveCategoryItems(String category, List<String> toAdd, List<String> toDelete) {
+    public static void saveCategoryItems(String category, Set<String> toAdd, Set<String> toDelete) {
         String confTable = ConfigLoader.config.getProperty("CONFIGURATION_TABLE");
         
         try (Connection localCon = DriverManager.getConnection(ConfigLoader.getLocalDBUrl())) {
@@ -154,7 +155,7 @@ public class OptionsManager {
         DataPlace.configMap = HelperFunctions.loadConfigMap(ConfigLoader.getLocalDBUrl());
     }
 
-    public static void syncConfiguration(String category, List<String> itemsToAdd, List<String> itemsToDelete) {
+    public static void syncConfiguration(String category, Set<String> itemsToAdd, Set<String> itemsToDelete) {
         String json = new Gson().toJson(Map.of(
             "category", category,
             "toAdd", itemsToAdd,

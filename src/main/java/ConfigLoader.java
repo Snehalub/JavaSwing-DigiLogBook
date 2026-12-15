@@ -8,8 +8,8 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.Paths;
 import java.time.LocalDate;
-import java.util.ArrayList;
 import java.util.Comparator;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Properties;
 
@@ -77,12 +77,12 @@ class ConfigLoader {
             OptionsManager.createConfigurationTableLocal(getLocalDBUrl()); 
 
             // Use capitalized keys to match your JComboBox headers and JSON extraction logic
-            OptionsManager.saveCategoryItems("Subject", new ArrayList<>(List.of("1.1 BXLX101 {cs,is}","1.2 BXLX102 {ai,cd}","1.3 BXXX3L3 {ec}","1.5 BXXX5L5 {cv, me}", "OTHERS")), new ArrayList<>());
-            OptionsManager.saveCategoryItems("Department", new ArrayList<>(List.of("CSE (cs)","ISE (is)","AIML (ai)","DS (cd)","ECE (ec)","MECH (me)","CIVIL (cv)")), new ArrayList<>());
-            OptionsManager.saveCategoryItems("Batch", new ArrayList<>(List.of("I", "II")), new ArrayList<>());
-            OptionsManager.saveCategoryItems("Sem", new ArrayList<>(List.of("1","2","3","4","5","6","7","8")), new ArrayList<>());
-            OptionsManager.saveCategoryItems("SysNo", new ArrayList<>(List.of("M-11","M-12","M-13","M-14","M-15","M-16","M-17","M-18","M-19","M-20")), new ArrayList<>());
-            OptionsManager.saveCategoryItems("LabName", new ArrayList<>(List.of("314","205 A","304","309","205 B")), new ArrayList<>());
+            OptionsManager.saveCategoryItems("Subject", new HashSet<>(List.of("1.1 BXLX101 {cs,is}","1.2 BXLX102 {ai,cd}","1.3 BXXX3L3 {ec}","1.5 BXXX5L5 {cv, me}", "OTHERS")), new HashSet<>());
+            OptionsManager.saveCategoryItems("Department", new HashSet<>(List.of("CSE (cs)","ISE (is)","AIML (ai)","DS (cd)","ECE (ec)","MECH (me)","CIVIL (cv)")), new HashSet<>());
+            OptionsManager.saveCategoryItems("Batch", new HashSet<>(List.of("I", "II")), new HashSet<>());
+            OptionsManager.saveCategoryItems("Sem", new HashSet<>(List.of("1","2","3","4","5","6","7","8")), new HashSet<>());
+            OptionsManager.saveCategoryItems("SysNo", new HashSet<>(List.of("M-11","M-12","M-13","M-14","M-15","M-16","M-17","M-18","M-19","M-20")), new HashSet<>());
+            OptionsManager.saveCategoryItems("LabName", new HashSet<>(List.of("314","205 A","304","309","205 B")), new HashSet<>());
             
             // Refresh the memory map immediately so the UI is ready
             DataPlace.configMap = HelperFunctions.loadConfigMap(getLocalDBUrl());

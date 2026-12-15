@@ -15,8 +15,10 @@ import java.util.ArrayList;
 import java.util.Calendar;
 import java.util.GregorianCalendar;
 import java.util.HashMap;
+import java.util.HashSet;
 import java.util.LinkedHashMap;
 import java.util.Objects;
+import java.util.Set;
 import java.util.List;
 import java.util.Map;
 
@@ -180,7 +182,7 @@ class HelperFunctions {
                 inputField.setText("");
                 renderCategoryRows(listPanel, categories, dataChanged);
                 new Thread(() -> {
-                    OptionsManager.saveCategoryItems(newCat, new ArrayList<>(List.of("")), new ArrayList<>());
+                    OptionsManager.saveCategoryItems(newCat, new HashSet<>(List.of("")), new HashSet<>());
                 }).start();
             }
         });
@@ -227,7 +229,8 @@ class HelperFunctions {
                 int confirm = JOptionPane.showConfirmDialog(panel, 
                     "Delete '" + cat + "' and all its items?", "Confirm Delete", JOptionPane.YES_NO_OPTION);
                 if (confirm == JOptionPane.YES_OPTION) {
-                    OptionsManager.saveCategoryItems(cat,new ArrayList<>(),DataPlace.configMap.get(cat));
+                    OptionsManager.saveCategoryItems(cat,new HashSet<>(),
+                    new HashSet<>(DataPlace.configMap.get(cat)));
                     categories.remove(cat);
                     dataChanged[0] = true;
                     renderCategoryRows(panel, categories, dataChanged);
@@ -243,7 +246,7 @@ class HelperFunctions {
     }
 
     public static void addItemtoConfigurationUI(JPanel listPanel, String val,String filter, boolean[] isChanged, 
-        List<String> localItems,List<String> itemsToAdd,List<String> itemsToDelete) {
+        List<String> localItems,Set<String> itemsToAdd,Set<String> itemsToDelete) {
 
         // Add element to UI
         JPanel row = new JPanel(new BorderLayout());
@@ -251,28 +254,112 @@ class HelperFunctions {
         row.setMaximumSize(new Dimension(Integer.MAX_VALUE, 40));
         row.setBorder(BorderFactory.createMatteBorder(0, 0, 1, 0, Color.LIGHT_GRAY));
 
-        JLabel label = new JLabel("  " + val);
+        JLabel label = new JLabel(val);
+        label.setBorder(BorderFactory.createEmptyBorder(0, 8, 0, 0));
+        JTextField editField = new JTextField(label.getText()); // For editing
         boolean matches = label.getText().trim().toLowerCase().contains(filter.toLowerCase()); // to match filter while adding 
+        
         JButton removeBtn = new JButton("\uD83D\uDDD1"); // Trash can icon
         removeBtn.setForeground(Color.RED);
         removeBtn.setBorderPainted(false);
         removeBtn.setContentAreaFilled(false);
 
+        JButton editBtn = new JButton("\u270E"); // Edit icon
+        editBtn.setForeground(Color.BLACK);
+        Color defaultC = editBtn.getBackground();
+        // editBtn.setBorderPainted(false);
+        // editBtn.setContentAreaFilled(false);
+
+        Runnable exitEditMode = () -> {
+            editBtn.setText("\u270E");  // edit icon
+            editBtn.setBackground(defaultC);
+            removeBtn.setText("\uD83D\uDDD1"); // trash can
+
+            row.remove(editField);
+            row.add(label, BorderLayout.CENTER);
+            row.revalidate();
+            row.repaint();
+        };
+
         removeBtn.addActionListener(ee -> {
-            localItems.remove(val);
-            
-            if (!itemsToAdd.remove(val)) {
-                itemsToDelete.add(val);
+            // Cancel edit mode
+            if ("\u2718".equals(removeBtn.getText())) {
+                exitEditMode.run();
+                return;
             }
-            
-            isChanged[0] = true;  // Mark as changed
+
+            // Delete item (use current label text if previously edited)
+            String currentVal = label.getText().trim();
+            localItems.remove(currentVal);
+
+            if (!itemsToAdd.remove(currentVal)) {
+                itemsToDelete.add(currentVal);
+            }
+
+            isChanged[0] = true; // Mark as changed
 
             listPanel.remove(row);
             listPanel.revalidate();
             listPanel.repaint();
         });
+
+        editBtn.addActionListener(ee -> {
+            String icon = editBtn.getText();
+
+            // Edit mode
+            if ("\u270E".equals(icon)) {
+                editBtn.setText("\u2714"); // tick mark
+                editBtn.setBackground(Color.GREEN);
+                removeBtn.setText("\u2718"); // "X"
+
+                editField.setText(label.getText().trim());
+                row.remove(label);
+                row.add(editField, BorderLayout.CENTER);
+                row.revalidate();
+                row.repaint();
+
+                editField.requestFocusInWindow();
+                editField.selectAll();
+            }
+            // Save and exit edit mode
+            else if ("\u2714".equals(icon)) {
+                String updated = editField.getText().trim().toUpperCase();
+
+                if (!updated.isEmpty()) {
+                    String preVal = label.getText().trim();
+
+                    if (!preVal.equals(updated)) {
+                        label.setText(updated);
+
+                        // Remove previous val and add updated val
+                        if (!itemsToAdd.remove(preVal)) {
+                            itemsToDelete.add(preVal);
+                            itemsToAdd.add(updated);
+                        }
+
+                        isChanged[0] = true; 
+                    }
+                }
+                exitEditMode.run();
+            }
+        });
+
+        // Save on Enter key
+        editField.addActionListener(e -> {
+            if ("\u2714".equals(editBtn.getText())) {
+                editBtn.doClick();
+            }
+        });
+            
+
+        JPanel actionsPanel = new JPanel(new FlowLayout(FlowLayout.RIGHT, 4, 0));
+        actionsPanel.setOpaque(false); // inherit row's white background
+        actionsPanel.add(editBtn);
+        actionsPanel.add(removeBtn);
+        
+
         row.add(label, BorderLayout.CENTER);
-        row.add(removeBtn, BorderLayout.EAST);
+        row.add(actionsPanel, BorderLayout.EAST);
         row.setVisible(matches); // set visibility to current filter
 
         listPanel.add(row);
@@ -286,8 +373,8 @@ class HelperFunctions {
 		dialog.setLayout(new BorderLayout());
 
         // Keep track of added and deleted items 
-        List<String> itemsToAdd = new ArrayList<>();
-        List<String> itemsToDelete = new ArrayList<>();
+        Set<String> itemsToAdd = new HashSet<>();
+        Set<String> itemsToDelete = new HashSet<>();
 
 		List<String> localItems = OptionsManager.getCategoryItems(category);
 		final boolean[] isChanged = {false}; // variables accessed inside lambdas or inner classes must be effectively final, hence create an array and change
@@ -345,7 +432,7 @@ class HelperFunctions {
             if (!itemsToAdd.isEmpty() || !itemsToDelete.isEmpty()) {
                 // Update locally and cloud
                 OptionsManager.saveCategoryItems(category, itemsToAdd, itemsToDelete);
-                
+        
                 isChanged[0] = false;
             }
 			dialog.dispose();
@@ -396,7 +483,7 @@ class HelperFunctions {
 	}
 
     public static void updateListUI(JPanel listPanel, List<String> localItems, String filter, boolean[] isChanged, 
-        boolean initialRender, List<String> itemsToAdd, List<String> itemsToDelete) {
+        boolean initialRender, Set<String> itemsToAdd, Set<String> itemsToDelete) {
     if (initialRender) {
         listPanel.removeAll();
         for (String item : localItems) {
