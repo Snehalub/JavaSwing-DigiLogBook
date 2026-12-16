@@ -9,7 +9,8 @@ import java.time.format.DateTimeFormatter;
 import java.time.temporal.ChronoUnit;
 
 import javax.swing.JFrame;
-import javax.swing.SwingUtilities;
+import javax.swing.JOptionPane;
+import javax.swing.SwingWorker;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -17,18 +18,33 @@ import java.util.Map;
 import java.util.concurrent.Executors;
 import java.util.concurrent.ScheduledExecutorService;
 import java.util.concurrent.TimeUnit;
+import java.util.concurrent.atomic.AtomicBoolean;
 
 class autoDelete {
     private static final ScheduledExecutorService scheduler = Executors.newScheduledThreadPool(1);
 
-    private static void performLocalAutoDeleteAndExport(JFrame parentFrame) {
+    private static void performLocalAutoDeleteAndExport(JFrame parentFrame, AtomicBoolean performed) {
         LocalDate lastRun = ConfigLoader.getLocalLastRunDate();
+        LocalDate cLastRun = ConfigLoader.getCloudLastRunDate();
         LocalDate now = LocalDate.now();
         String durationLocal = ConfigLoader.config.getProperty("local.auto.delete.duration");
 
-        if (lastRun != null && ChronoUnit.MONTHS.between(lastRun, now) < Integer.parseInt(durationLocal)) {
+        if (lastRun == null) { // No previous deletions
+            try {
+                ConfigLoader.setLocalLastRunDateToNow();
+            } catch (IOException e) {
+                e.printStackTrace();
+            } 
+            return;
+        }
+
+        if (cLastRun == null || !cLastRun.equals(lastRun)) {
+            return;
+        }
+
+        if (ChronoUnit.MONTHS.between(lastRun, now) < Integer.parseInt(durationLocal)) {
             // It has already ran within duration, skip it.
-            System.out.println("Already done (LOCAL DB): " + (Integer.parseInt(durationLocal) - ChronoUnit.WEEKS.between(lastRun, now)) + " Month Left");
+            System.out.println("Already done (LOCAL DB): " + (Integer.parseInt(durationLocal) - ChronoUnit.MONTHS.between(lastRun, now)) + " Month Left");
 
             return; 
         }
@@ -159,7 +175,8 @@ class autoDelete {
 
             conn.commit(); // Commit the changes
                 
-            
+            performed.set(true);        
+    
             //Record that the task ran successfully in the config file
             ConfigLoader.setAutoSaveDirectory(parentDir.getAbsolutePath());
             ConfigLoader.setLocalLastRunDateToNow(); 
@@ -176,8 +193,18 @@ class autoDelete {
         LocalDate lastRun = ConfigLoader.getCloudLastRunDate();
         LocalDate now = LocalDate.now();
         String durationCloud = ConfigLoader.config.getProperty("cloud.auto.delete.duration");
+
+        if (lastRun == null) { // No previous deletions
+            try {
+                ConfigLoader.setCloudLastRunDateToNow();
+                System.out.println("✓ Cloud Maintenance Timestamp Updated.");
+            } catch (IOException e) {
+                e.printStackTrace();
+            }
+            return;
+        }
  
-        if (lastRun != null && ChronoUnit.WEEKS.between(lastRun, now) < Integer.parseInt(durationCloud)) {
+        if (ChronoUnit.WEEKS.between(lastRun, now) < Integer.parseInt(durationCloud)) {
             // It has already ran within duration, skip it.
             System.out.println("Already done (CLOUD DB): " + (Integer.parseInt(durationCloud) - ChronoUnit.WEEKS.between(lastRun, now)) + " Week Left");
             return; 
@@ -218,27 +245,75 @@ class autoDelete {
 
     public static void scheduleAutoDeleteTask() {
         final Runnable autoDeleteTask = () -> {
-            // Because this runs on a background thread, we must use SwingUtilities.invokeLater
-            // to interact with UI components like JDialog or JOptionPane
-            SwingUtilities.invokeLater(() -> {
-                if (Boolean.parseBoolean(ConfigLoader.config.getProperty("auto.save"))) {
+            boolean autoDeleteEnabled = Boolean.parseBoolean(
+                ConfigLoader.config.getProperty("auto.save")
+            );
+
+            if (!autoDeleteEnabled) {
+                System.out.println("auto-delete is disabled");
+                return;
+            }
+
+            // Run network and disk I/O off the EDT inside SwingWorker.doInBackground()
+            SwingWorker<Void, String> worker = new SwingWorker<>() {
+                private final AtomicBoolean performed = new AtomicBoolean(false);
+
+                @Override
+                protected Void doInBackground() {
                     System.out.println("Scheduled auto-delete running...");
 
-                    //Cloud Cleaning
+                    // Cloud Cleaning & Sync
                     performCloudAutoDeleteAndSync(null);
 
-                    //Local Cleaning
-                    performLocalAutoDeleteAndExport(null); 
-                } else {
-                    System.out.println("auto-delete is disabled");
+                    // Local Cleaning & Export
+                    performLocalAutoDeleteAndExport(null, performed);
+
+                    return null;
                 }
-            });
+
+                @Override
+                protected void process(java.util.List<String> chunks) {
+                    // Runs safely on the Swing EDT
+                    for (String status : chunks) {
+                        System.out.println(status);
+                    }
+                }
+
+                @Override
+                protected void done() {
+                    // Runs safely on the Swing EDT after doInBackground() finishes
+                    try {
+                        get(); // Surfaces any exception thrown in doInBackground()
+                        if (!performed.get()) { // No cleanup happened
+                            return;
+                        }
+
+                        JOptionPane.showMessageDialog(
+                            null,
+                            "Scheduled sync and export completed.",
+                            "Auto-Delete Complete",
+                            JOptionPane.INFORMATION_MESSAGE
+                        );
+                    } catch (Exception ex) {
+                        ex.printStackTrace();
+                        JOptionPane.showMessageDialog(
+                            null,
+                            "Scheduled task failed: " + ex.getMessage(),
+                            "Auto-Delete Error",
+                            JOptionPane.ERROR_MESSAGE
+                        );
+                    }
+                }
+            };
+
+            worker.execute(); // Starts doInBackground() on a background thread
         };
 
-        scheduler.scheduleAtFixedRate(
-            autoDeleteTask, 
-            0, 
-            1, 
+        // scheduleWithFixedDelay avoids overlapping runs if a sync/export takes long
+        scheduler.scheduleWithFixedDelay(
+            autoDeleteTask,
+            0,
+            1,
             TimeUnit.DAYS // Check daily
         );
     }
