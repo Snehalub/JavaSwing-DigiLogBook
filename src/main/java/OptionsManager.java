@@ -190,6 +190,7 @@ public class OptionsManager {
                     ex.printStackTrace();
                 }
             }).start();
+            syncPendingConfigurations(); // sync pending 
         }
     }
     public static void syncPendingConfigurations() {
