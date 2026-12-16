@@ -41,27 +41,26 @@ DigiLogBook is a distributed system consisting of two main components:
 
 ---
 
-## 🎉 What's New in v2.0
+## 🎉 Architecture & Recent Highlights (v2.0+)
 
-The application has undergone a major architectural transformation:
+Starting with **v2.0**, the application moved from flat-file storage to a cloud-synced SQL architecture, with **v2.1** expanding configuration editing and filtering:
 
-### 🗄️ **Database Architecture Overhaul**
+### 🗄️ **Database Architecture (Since v2.0)**
 
 **Previously (v1.x):**
 - Used flat-file storage (`optionsData.csv`) for configuration
 - Fixed database schema with hardcoded columns
 - Manual configuration file editing required
 
-**Now (v2.0):**
+**Now (v2.0+):**
 - **Dynamic SQL Configuration**: All categories (Subject, Department, Batch, etc.) stored in `configuration_options` table
 - **JSON-based Session Storage**: Session details stored in flexible `details` TEXT (JSON) column
-- **UI-Driven Management**: Add/remove categories directly from Settings without code changes
+- **UI-Driven Management**: Add, edit, and remove category options directly from Settings without code changes
 - **Auto-Sync**: Configuration changes propagate automatically to cloud
 
-### ☁️ **Cloud Integration Revolution**
+### ☁️ **Cloud Integration (Since v2.0)**
 
-**v2.0 uses Supabase Edge Functions instead of direct JDBC connections:**
-
+**Uses Supabase Edge Functions instead of direct JDBC connections:**
 - **Serverless Architecture**: No database credentials stored locally
 - **Enhanced Security**: Admin key authentication for all cloud operations
 - **Auto-Table Creation**: Tables created automatically on first verification
@@ -69,10 +68,10 @@ The application has undergone a major architectural transformation:
 
 ### 🎨 **Enhanced User Experience**
 
-- New "Configuration Details" tab in Settings
-- Dynamic dropdown filters based on your configuration
-- Real-time UI updates when categories change
-- Improved visual feedback during cloud operations
+- **Configuration Details Tab**: Manage categories and **edit individual options** within each category *(added in v2.1)*
+- **Subject-Department Mapping**: Tag subjects with department codes using `{ }` (e.g., `Subject Name {dept1, dept2}`) to link it to multiple departments for [client-side](https://github.com/mohammedrayyan12/JavaSwing-SessionTracker) filtering *(added in v2.1)*
+- **Dynamic Dropdown Filters**: Automatically updates based on your saved configuration
+- **Real-Time UI & Cloud Feedback**: Instant UI refreshes and clearer status feedback during cloud operations
 
 ---
 
@@ -155,8 +154,8 @@ The application has undergone a major architectural transformation:
 
 ```bash
 # Download the latest release from GitHub Releases
-# Double-click DigiLogBook-v2.0.0.jar or run:
-java -jar DigiLogBook-v2.0.0.jar
+# Double-click DigiLogBook-v<version>.jar or run:
+java -jar DigiLogBook-v<version>.jar
 ```
 
 #### Option 2: Build from Source
@@ -167,7 +166,7 @@ git clone https://github.com/mohammedrayyan12/JavaSwing-DigiLogBook.git
 cd JavaSwing-DigiLogBook
 
 # Compile and run
-./gradle runApp
+./gradlew runApp
 
 # Build using Gradle Wrapper (no Gradle installation needed!)
 ./gradlew shadowJar
@@ -179,8 +178,9 @@ java -jar build/libs/JavaSwing-DigiLogBook-all.jar
 **Windows users:**
 ```bash
 # Use gradlew.bat instead
-gradlew.bat shadowJar
-java -jar build/libs/JavaSwing-DigiLogBook-all.jar
+.\gradlew.bat runApp
+.\gradlew.bat shadowJar
+java -jar build\libs\JavaSwing-DigiLogBook-all.jar
 ```
 
 ### 📦 Dependencies
@@ -197,7 +197,7 @@ All dependencies are managed by Gradle automatically:
 
 ## ☁️ Cloud Setup
 
-**DigiLogBook v2.0 requires Supabase for cloud synchronization.**
+**DigiLogBook v2.0+ requires Supabase for cloud synchronization.**
 
 ### 📖 Complete Setup Guide
 
@@ -291,9 +291,9 @@ Login Time,USN,Name,Sem,Dept,Subject,Batch,Logout Time,Session ID
 - PDF includes professional formatting with headers
 - CSV exports raw data for further processing
 
-### 5️⃣ **Manage Configuration (NEW in v2.0)**
+### 5️⃣ **Manage Configuration (Since v2.0)**
 
-**This is the killer feature of v2.0!** Customize your logbook structure without touching code.
+Customize your logbook structure without touching code.
 
 #### Access Configuration Manager
 
@@ -314,6 +314,7 @@ Login Time,USN,Name,Sem,Dept,Subject,Batch,Logout Time,Session ID
 3. In the dialog:
    - **Search**: Filter existing items
    - **Add New**: Enter value and click "Add"
+   - **Edit Existing**: Edit value right in place
    - **Delete**: Select item and click "Delete"
 4. Changes sync to cloud automatically (if configured)
 
@@ -393,7 +394,7 @@ cloud.auto.delete.last.run.date=2025-02-27
 testing.skip.delete=false
 ```
 
-### 📂 Database Schema (v2.0)
+### 📂 Database Schema (v2.0+)
 
 Both the **Local SQLite** cache and the **Supabase Cloud** instance share a unified schema to ensure seamless data synchronization and offline-first reliability.
 ```sql
@@ -483,11 +484,10 @@ DigiLogBook/
 │   ├── AddLogbookManager.java    # In-memory database management
 │   ├── DataGrouper.java          # Session grouping logic
 │   ├── UIGroupDisplay.java       # UI components for data display
+│   ├── ConfigLoader.java         # Configuration management
+│   ├── OptionsManager.java       # Configuration options sync
+│   ├── Cloud.java                # Edge Functions communication & cloud setup
 │   ├── Utils.java                # Utility classes
-│   │   ├── ConfigLoader          # Configuration management
-│   │   ├── OptionsManager        # Configuration options sync
-│   │   ├── CloudAPI              # Edge Functions communication
-│   │   ├── CloudDataBaseInfo     # Cloud verification & setup
 │   │   ├── ExportCsvPdf          # Export functionality
 │   │   └── DatePicker            # Custom calendar widget
 │   └── autoDelete.java           # Scheduled cleanup tasks
@@ -528,8 +528,8 @@ java -jar build/libs/JavaSwing-DigiLogBook-all.jar
 
 **Windows:**
 ```bash
-gradlew.bat clean shadowJar
-java -jar build/libs/JavaSwing-DigiLogBook-all.jar
+.\gradlew.bat clean shadowJar
+java -jar build\libs\JavaSwing-DigiLogBook-all.jar
 ```
 
 ### Testing Mode
@@ -563,24 +563,13 @@ Console output will show:
 
 ## 🤝 Contributing
 
-Contributions are welcome! Here's how you can help:
+Contributions are welcome! Please read [CONTRIBUTING.md](CONTRIBUTING.md) for guidelines on branching, commit conventions, and submitting a pull request.
 
-### How to Contribute
+### Quick Start
 
-1. **Fork** the repository
-2. **Create** a feature branch
-   ```bash
-   git checkout -b feature/AmazingFeature
-   ```
-3. **Commit** your changes
-   ```bash
-   git commit -m 'feat: add some AmazingFeature'
-   ```
-4. **Push** to the branch
-   ```bash
-   git push origin feature/AmazingFeature
-   ```
-5. **Open** a Pull Request
+1. Fork the repository and create a feature branch (`git checkout -b feature/your-feature`).
+2. Make your changes and commit them following [Conventional Commits](https://www.conventionalcommits.org/) (for example, `feat: add feature name`).
+3. Push your branch and open a Pull Request.
 
 ### Areas for Contribution
 
@@ -602,18 +591,18 @@ Contributions are welcome! Here's how you can help:
 * ⚠️ Limited to single-window interface
 * ⚠️ No undo functionality for deletions
 
-### Planned Features (v2.1)
+### Planned Features
 
 **High Priority:**
 * 🔐 Encrypted storage for Admin Key
-* 📊 Dashboard with analytics and charts
 * 🔍 Advanced search with query builder
-* 📧 Email notifications for scheduled tasks
 * 🔄 Real-time cloud sync (WebSocket)
 
 **Medium Priority:**
+* 📊 Dashboard with analytics and charts
 * 🌐 Multi-language support (i18n)
 * 👥 User authentication and role-based access
+* 📧 Email notifications for scheduled tasks
 * 📱 Mobile companion app
 * 🎨 Dark mode theme
 
@@ -710,6 +699,6 @@ If you encounter issues:
 
 Made with ❤️ for educational institutions
 
-[Report Bug](https://github.com/mohammedrayyan12/JavaSwing-DigiLogBook/issues) · [Request Feature](https://github.com/mohammedrayyan12/JavaSwing-DigiLogBook/issues) · [View Demo](https://github.com/mohammedrayyan12/JavaSwing-DigiLogBook/tree/main/Sample%20DataSet)
+[Report Bug](https://github.com/mohammedrayyan12/JavaSwing-DigiLogBook/issues) · [Request Feature](https://github.com/mohammedrayyan12/JavaSwing-DigiLogBook/issues) · [View Sample Exports](https://github.com/mohammedrayyan12/JavaSwing-DigiLogBook/tree/main/Sample%20DataSet)
 
 </div>
