@@ -710,6 +710,6 @@ If you encounter issues:
 
 Made with ❤️ for educational institutions
 
-[Report Bug](https://github.com/mohammedrayyan12/JavaSwing-DigiLogBook/issues) · [Request Feature](https://github.com/mohammedrayyan12/JavaSwing-DigiLogBook/issues) · [View Demo](https://github.com/mohammedrayyan12/JavaSwing-DigiLogBook/tree/v2/Sample%20DataSet)
+[Report Bug](https://github.com/mohammedrayyan12/JavaSwing-DigiLogBook/issues) · [Request Feature](https://github.com/mohammedrayyan12/JavaSwing-DigiLogBook/issues) · [View Demo](https://github.com/mohammedrayyan12/JavaSwing-DigiLogBook/tree/main/Sample%20DataSet)
 
 </div>
