@@ -331,11 +331,12 @@ class HelperFunctions {
                     if (!preVal.equals(updated)) {
                         label.setText(updated);
 
-                        // Remove previous val and add updated val
+                        // Remove previous val
                         if (!itemsToAdd.remove(preVal)) {
                             itemsToDelete.add(preVal);
-                            itemsToAdd.add(updated);
                         }
+                        // and add updated val
+                        itemsToAdd.add(updated);
 
                         isChanged[0] = true; 
                     }
